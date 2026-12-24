@@ -107,7 +107,10 @@ q46：「OpenClaw 的配置文件里 channels 下面微信渠道的字段名和�
 ## 快速开始
 
 ```powershell
-uv sync                       # 会以 editable 方式装上 ../Mini-Agent-Runtime
+# 运行时作为兄弟目录放在上一级，目录名必须和仓库名完全一致（大小写敏感）
+git clone https://github.com/lchigayaArisa/Mini-Agent-Runtime.git ../Mini-Agent-Runtime
+
+uv sync                       # 以 editable 方式装上 ../Mini-Agent-Runtime
 cp .env.example .env          # 填 LLM_API_KEY（DeepSeek）和 EMBED_API_KEY（硅基流动 bge-m3）
 
 doc-agent ingest data/book.txt   # 755 块
@@ -115,6 +118,17 @@ doc-agent embed                  # 755 × 1024 向量
 doc-agent search "混合检索为什么比单路好" -k 3
 doc-agent ask "工具是怎么注册到 Agent 里的？"
 ```
+
+目录布局固定为下面这样，改名或改成小写会让 `uv sync` 在 Linux / macOS 上直接找不到依赖：
+
+```
+<工作目录>/
+├── Mini-Agent-Runtime/    # 运行时，仓库原名，不要重命名
+└── doc-agent/             # 本项目
+```
+
+Windows 文件系统不区分大小写，所以本地把运行时目录写成 `mini-agent-runtime` 也能正常解析；
+但这只是侥幸，换到大小写敏感的系统就会失败。
 
 `ask` 除了答案还会打印审计信息：检索次数与每次改写后的查询、每个引用对应的真实章节、
 是否有编造引用、步数与 token 消耗。
