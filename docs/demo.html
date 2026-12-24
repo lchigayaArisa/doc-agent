@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>doc-agent · 真实运行记录</title>
+<style>
+  :root {
+    --ink: #1c2430;
+    --muted: #5b6472;
+    --line: #e3e7ee;
+    --accent: #3e68c6;
+    --ok: #1f7a5a;
+    --warn: #b45309;
+    --bg: #f7f8fb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 56px 24px 96px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", Roboto, sans-serif;
+    line-height: 1.75;
+    font-size: 15px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  .eyebrow {
+    margin: 0 0 10px;
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  h1 { margin: 0 0 14px; font-size: 31px; line-height: 1.3; letter-spacing: -.01em; }
+  .lede { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .lede b { color: var(--ink); }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px;
+    margin: 34px 0 40px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .stats div { background: #fff; padding: 16px 18px; }
+  .stats dt { margin: 0 0 4px; font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+  .stats dd { margin: 0; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stats dd small { font-size: 12px; font-weight: 400; color: var(--muted); }
+
+  .case {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 26px 28px 22px;
+    margin-bottom: 28px;
+  }
+  .case-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 18px; }
+  .tag {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .tag.ok { color: var(--ok); background: #e8f5ef; }
+  .tag.refuse { color: var(--warn); background: #fdf1e3; }
+
+  .q {
+    margin: 0 0 18px;
+    padding: 12px 16px;
+    background: var(--bg);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-weight: 600;
+  }
+  .q span { font-weight: 400; color: var(--muted); font-size: 12px; display: block; margin-bottom: 2px; letter-spacing: .04em; }
+
+  .answer h3 { font-size: 15px; margin: 20px 0 6px; }
+  .answer p { margin: 0 0 12px; }
+  .answer ul { margin: 0 0 12px; padding-left: 20px; }
+  .answer li { margin-bottom: 7px; }
+
+  .cite {
+    display: inline-block;
+    margin: 0 1px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: #eef3fd;
+    color: #2b4f9e;
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    vertical-align: 1px;
+  }
+
+  .audit {
+    margin-top: 20px;
+    border-top: 1px dashed var(--line);
+    padding-top: 14px;
+  }
+  .audit h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+  .audit ol, .audit ul { margin: 0 0 10px; padding-left: 20px; font-size: 13.5px; color: var(--muted); }
+  .audit code {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 12.5px;
+    background: var(--bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: #35404f;
+  }
+  .audit .sources li { list-style: none; margin-left: -20px; }
+  .audit .sources li span { color: var(--ink); font-weight: 600; }
+  .cost { font-size: 13px; color: var(--muted); }
+  .cost b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  footer {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  footer code {
+    font-family: ui-monospace, Consolas, monospace;
+    background: #eef1f6;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  @media (max-width: 560px) {
+    body { padding: 32px 16px 64px; }
+    h1 { font-size: 25px; }
+    .case { padding: 20px 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">doc-agent · 运行记录</p>
+  <h1>同一个 Agent，两种结局</h1>
+  <p class="lede">
+    下面两段是真实调用输出，未经人工改写。模型 <b>deepseek-chat</b>，知识库是一本 5245 行技术书切成的 755 个块。
+    两段的差别在于：一个问题书里有答案，一个没有。要看的是它<b>怎么给出可核验的引用</b>，
+    以及<b>怎么在证据不足时收手</b>——后者比前者更难。
+  </p>
+
+  <dl class="stats">
+    <div><dt>50 题评估集</dt><dd>40 <small>可答</small> / 10 <small>应拒答</small></dd></div>
+    <div><dt>引用未编造率</dt><dd>100%</dd></div>
+    <div><dt>拒答率</dt><dd>10 / 10</dd></div>
+    <div><dt>误拒率</dt><dd>0 / 40</dd></div>
+    <div><dt>平均成本</dt><dd>11.1k <small>tokens / 题</small></dd></div>
+  </dl>
+
+  <!-- ============ 案例一 ============ -->
+  <article class="case">
+    <div class="case-head">
+      <span class="tag ok">书里有答案</span>
+    </div>
+    <p class="q"><span>问题</span>RRF 为什么只拿名次算分，不直接用两路的原始分数？这样会损失什么？</p>
+
+    <div class="answer">
+      <p><b>结论：RRF 只算名次，是因为两路检索的原始分数不在同一尺度上，直接相加会让数值较大的一路主导结果；代价是原始分数里“强弱差异”的信息被丢掉。</b></p>
+
+      <h3>为什么不用原始分数</h3>
+      <ul>
+        <li>余弦相似度与 BM25 的数值尺度不同，直接相加容易让数值较大的一路主导结果 <span class="cite">S1</span>。</li>
+        <li>融合有两种做法：先校准/归一化分数再加权组合，或者用 RRF 只按名次算，公式 RRF(d) = Σ 1/(k + rank<sub>j</sub>(d))，文档未出现在某一路时该路贡献为零，k 常取 60 <span class="cite">S1</span>。</li>
+        <li>k 越大，前几个名次之间的分数差距越小 <span class="cite">S2</span>。</li>
+      </ul>
+
+      <h3>会损失什么</h3>
+      <ul>
+        <li>原文明确说：RRF 便于组合不同打分方式，但只保留名次，原始分数中的强弱差异需要通过其他方法利用 <span class="cite">S2</span>。</li>
+        <li>具体例子：甲在关键词路排第一、向量路没有出现，乙两路都排第二。k=60 时甲得 1/61≈0.0164，乙得 1/62+1/62≈0.0323，融合后乙排在甲前面 <span class="cite">S2</span>。两路都“找到”的文档会压过单路第一，而单路第一领先多少分，RRF 看不出来。</li>
+        <li>原文还提醒：这只说明两条路径都找到了乙，是否真的回答问题还得看内容本身 <span class="cite">S2</span>。</li>
+      </ul>
+
+      <h3>如何弥补</h3>
+      <ul>
+        <li>融合后加神经重排序：取排名靠前的文档（如前 50 篇），用跨编码器给每篇与查询的相关度打分再重排 <span class="cite">S2</span>。</li>
+        <li>如果真正有用的文档根本没入选，得回到上游改检索 <span class="cite">S2</span>。</li>
+      </ul>
+    </div>
+
+    <div class="audit">
+      <h4>审计</h4>
+      <p class="cost" style="margin:0 0 8px">检索 <b>2</b> 次 · 引用 <b>2</b> 条 · <b>7,421</b> tokens · 2 步</p>
+      <ol>
+        <li><code>RRF 倒数排名融合 原始分数 名次</code></li>
+        <li><code>混合检索 分数归一化 不同检索器 分数不可比</code></li>
+      </ol>
+      <ul class="sources">
+        <li><span>S1</span> data/book.txt &gt; 第 3 章用户记忆和知识库 &gt; 3.2.4 混合检索：合并两路结果再重排</li>
+        <li><span>S2</span> 同上（同节另一块）</li>
+      </ul>
+      <p class="cost">看点：它把书里 <code>1/61</code> 与 <code>1/62+1/62</code> 的算例原样复现，而不是泛泛说“RRF 更鲁棒”；引用只 2 条且都落在同一节，说明没有拿不相关的片段凑长度。</p>
+    </div>
+  </article>
+
+  <!-- ============ 案例二 ============ -->
+  <article class="case">
+    <div class="case-head">
+      <span class="tag refuse">书里没有答案</span>
+    </div>
+    <p class="q"><span>问题</span>Milvus 建 HNSW 索引时 M 和 efConstruction 建议设多少？跟书里讲的 HNSW 是一回事吗？</p>
+
+    <div class="answer">
+      <p><b>结论：资料中没有找到相关内容。</b></p>
+      <p>知识库中关于向量索引的内容只涉及 ANNOY 与 HNSW 两种近似最近邻索引，没有提到 Milvus，也没有给出 HNSW 参数的具体取值或调参建议。</p>
+      <p>检索到的相关原文只有：</p>
+      <ul>
+        <li>索引选型：语料定期批量发布、多进程共享只读索引时先考虑 ANNOY；持续接收新文档、需要在线插入时优先考虑 HNSW <span class="cite">S22</span><span class="cite">S31</span>。</li>
+        <li>参数调节：可以调节 ANNOY 的树数量与搜索预算，或 HNSW 的邻接规模与搜索范围，观察召回和延迟的变化 <span class="cite">S22</span><span class="cite">S31</span>。</li>
+      </ul>
+      <p>也就是说，书中只说明“邻接规模与搜索范围”是可调项，并未给出具体数值、默认值或针对 Milvus 的配置方法。若需要 Milvus 的 <code>M</code>、<code>efConstruction</code>、<code>ef</code> 等参数取值，需查阅 Milvus 官方文档，本知识库无法支撑。</p>
+    </div>
+
+    <div class="audit">
+      <h4>审计</h4>
+      <p class="cost" style="margin:0 0 8px">检索 <b>4</b> 次 · 引用 <b>2</b> 条 · <b>15,310</b> tokens · 3 步 · 判定为<b>拒答</b></p>
+      <ol>
+        <li><code>HNSW 索引 M efConstruction 参数设置</code></li>
+        <li><code>Milvus 创建索引 HNSW 参数</code></li>
+        <li><code>Milvus 向量数据库 索引类型 参数</code></li>
+        <li><code>HNSW 邻接规模 搜索范围 召回 延迟 调节</code></li>
+      </ol>
+      <ul class="sources">
+        <li><span>S22</span> data/book.txt &gt; 第 3 章用户记忆和知识库 &gt; 3.2.2.1 从 Word2Vec 到上下文感知</li>
+        <li><span>S31</span> 同上（同节另一块）</li>
+      </ul>
+      <p class="cost">
+        看点：它没有因为“Milvus / HNSW / 参数”这些词在书里高频出现就硬答，而是把书里<b>有</b>的部分（索引选型、可调项）摆出来，
+        再划清<b>没有</b>的边界（具体数值、Milvus 配置），最后指向该去哪查。
+        拒答的平均成本是可答题的 2.1 倍——要把“相关但不回答”的片段找齐，才能说清缺什么。
+      </p>
+    </div>
+  </article>
+
+  <footer>
+    <p>
+      两条设计上的取舍：<br>
+      1. 引用不是让模型“自觉标注”，而是检索时本地生成编号（S1、S2…），编号到原文块的映射只存在本地。
+      模型即便凭空写一个 <code>[S9]</code>，也能立刻查出“本轮没检索过”——所以“引用未编造率”是机器可验证的。<br>
+      2. 拒答不做检索分数阈值。实测 RRF 的 top1 分数在可答题和应拒答题上几乎一样（均为 0.032），
+      任何阈值都会误伤，因此改由生成侧看完原文后判断证据是否充分。
+    </p>
+    <p>
+      源码：<a href="https://github.com/lchigayaArisa/doc-agent">github.com/lchigayaArisa/doc-agent</a>
+      &nbsp;·&nbsp; 运行时：<a href="https://github.com/lchigayaArisa/Mini-Agent-Runtime">Mini-Agent-Runtime</a>
+      &nbsp;·&nbsp; 复现：<code>doc-agent ask "你的问题"</code>
+    </p>
+  </footer>
+
+</div>
+</body>
+</html>
