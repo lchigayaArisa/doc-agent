@@ -113,7 +113,7 @@ git clone https://github.com/lchigayaArisa/Mini-Agent-Runtime.git ../Mini-Agent-
 uv sync                       # 以 editable 方式装上 ../Mini-Agent-Runtime
 cp .env.example .env          # 填 LLM_API_KEY（DeepSeek）和 EMBED_API_KEY（硅基流动 bge-m3）
 
-doc-agent ingest data/book.txt   # 755 块
+doc-agent ingest data/book.txt   # 切块并建索引（示例语料切出 755 块）
 doc-agent embed                  # 755 × 1024 向量
 doc-agent search "混合检索为什么比单路好" -k 3
 doc-agent ask "工具是怎么注册到 Agent 里的？"
@@ -132,6 +132,24 @@ Windows 文件系统不区分大小写，所以本地把运行时目录写成 `m
 
 `ask` 除了答案还会打印审计信息：检索次数与每次改写后的查询、每个引用对应的真实章节、
 是否有编造引用、步数与 token 消耗。
+
+### 语料需要自备
+
+仓库**不包含** `data/`。这里的语料是一本 5245 行的出版物纯文本（952KB），受版权保护，不进仓库，
+所以 clone 下来直接跑 `doc-agent ingest data/book.txt` 会报"文件不存在"——这一步需要你自己放语料。
+
+切块器同时吃 Markdown 和 PDF 抽取出来的纯文本，把任意 `.md` / `.txt` 放进 `data/` 就能走完整个流程：
+
+```powershell
+doc-agent ingest data/你的语料.md
+doc-agent embed
+```
+
+两个前提要知道：
+
+- README 里的三张表是在上面那本技术书上测的，换语料后数字会变，但脚本不用改、可直接复跑。
+- `tasks/eval_set.json` 每道题的 `gold_quote` 都指向这本书的原文，换语料后评估集会整体失效，
+  需要按同一格式重写（`id / type / query / gold_quote`，应拒答题标 `type: "unanswerable"`）。
 
 ## 评估
 
